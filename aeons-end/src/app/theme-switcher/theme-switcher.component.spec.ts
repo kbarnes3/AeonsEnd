@@ -8,6 +8,7 @@ describe('ThemeSwitcherComponent', () => {
   let themeService: ThemeService;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ThemeSwitcherComponent]
     }).compileComponents();
@@ -41,5 +42,33 @@ describe('ThemeSwitcherComponent', () => {
   it('should return correct icon for auto theme', () => {
     component.currentTheme = 'auto';
     expect(component.getThemeIcon()).toBe('contrast');
+  });
+
+  describe('when storage is blocked', () => {
+    const blockStorage = (): void => {
+      vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should fall back to the auto theme', () => {
+      localStorage.setItem('theme-preference', 'dark');
+      blockStorage();
+      expect(new ThemeService().getCurrentTheme()).toBe('auto');
+    });
+
+    it('should still switch themes', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      blockStorage();
+      themeService.setTheme('dark');
+      expect(warn).toHaveBeenCalledOnce();
+      expect(component.getThemeIcon()).toBe('dark_mode');
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+    });
   });
 });

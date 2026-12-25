@@ -23,7 +23,13 @@ export class GameModeService {
   }
 
   private initializeSelectedGameMode(): GameMode {
-    const jsonGameMode: string | null = localStorage.getItem(this.storageId);
+    let jsonGameMode: string | null;
+    try {
+      jsonGameMode = localStorage.getItem(this.storageId);
+    } catch {
+      // Browser settings can block storage
+      return this.initialGameMode;
+    }
     if (!jsonGameMode) {
       return this.initialGameMode;
     } else {
@@ -38,7 +44,11 @@ export class GameModeService {
   set selectedGameMode(newSelection: GameMode) {
     if (newSelection !== this.selectedGameMode) {
       const jsonGameMode: string = JSON.stringify(newSelection);
-      localStorage.setItem(this.storageId, jsonGameMode);
+      try {
+        localStorage.setItem(this.storageId, jsonGameMode);
+      } catch {
+        console.warn('Failed to save selected game mode to localStorage');
+      }
       this.selectedGameModeSubject.next(newSelection);
 
       this.selectedExpeditionLoseChoice = ExpeditionLoseChoice.NoChoice;
