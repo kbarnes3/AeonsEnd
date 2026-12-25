@@ -1,7 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 
 import {GameModeService} from './game-mode.service';
-import {GameMode} from './game-mode';
+import {ExpeditionLoseChoice, GameMode} from './game-mode';
 
 describe('GameModeService', () => {
   beforeEach(() => {
@@ -39,5 +39,30 @@ describe('GameModeService', () => {
     const json = localStorage.getItem('GameMode');
     const storedGameMode: GameMode = JSON.parse(json!);
     expect(storedGameMode).toBe(GameMode.ExpeditionLoseBattle1);
+  });
+
+  describe('when storage is blocked', () => {
+    const blocked = (): never => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should fall back to the default game mode', () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      const service: GameModeService = TestBed.inject(GameModeService);
+      expect(service.selectedGameMode).toBe(GameMode.SingleGame);
+    });
+
+    it('should still update the game mode and reset the lose choice', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const service: GameModeService = TestBed.inject(GameModeService);
+      service.selectedExpeditionLoseChoice = ExpeditionLoseChoice.AddGem;
+      service.selectedGameMode = GameMode.ExpeditionLoseBattle1;
+      expect(service.selectedGameMode).toBe(GameMode.ExpeditionLoseBattle1);
+      expect(service.selectedExpeditionLoseChoice).toBe(ExpeditionLoseChoice.NoChoice);
+    });
   });
 });

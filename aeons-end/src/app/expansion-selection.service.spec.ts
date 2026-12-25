@@ -39,4 +39,27 @@ describe('ExpansionSelectionService', () => {
     expect(storedExpansions[1]).toBe(Expansion.DiceTowerPromo);
     expect(storedExpansions[2]).toBe(Expansion.LegacyPromo);
   });
+
+  describe('when storage is blocked', () => {
+    const blocked = (): never => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should fall back to the default expansions', () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      const service: ExpansionSelectionService = TestBed.inject(ExpansionSelectionService);
+      expect(service.selectedExpansions).toEqual([ Expansion.Base ]);
+    });
+
+    it('should still update the selected expansions', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const service: ExpansionSelectionService = TestBed.inject(ExpansionSelectionService);
+      service.selectedExpansions = [ Expansion.WarEternal, Expansion.TheVoid ];
+      expect(service.selectedExpansions).toEqual([ Expansion.WarEternal, Expansion.TheVoid ]);
+    });
+  });
 });

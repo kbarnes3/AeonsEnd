@@ -19,7 +19,13 @@ export class ExpansionSelectionService {
   }
 
   private initializeSelectedExpansions(): Expansion[] {
-    const jsonExpansions: string | null = localStorage.getItem(this.storageId);
+    let jsonExpansions: string | null;
+    try {
+      jsonExpansions = localStorage.getItem(this.storageId);
+    } catch {
+      // Browser settings can block storage
+      return this.initialExpansionSelection;
+    }
     if (!jsonExpansions) {
       return this.initialExpansionSelection;
     } else {
@@ -33,7 +39,11 @@ export class ExpansionSelectionService {
 
   set selectedExpansions(newSelection: Expansion[]) {
     const jsonExpansions: string = JSON.stringify(newSelection);
-    localStorage.setItem(this.storageId, jsonExpansions);
+    try {
+      localStorage.setItem(this.storageId, jsonExpansions);
+    } catch {
+      console.warn('Failed to save selected expansions to localStorage');
+    }
     this.selectedExpansionsSubject.next(newSelection);
   }
 }
