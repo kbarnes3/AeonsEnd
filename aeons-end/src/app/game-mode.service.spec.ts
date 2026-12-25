@@ -42,8 +42,10 @@ describe('GameModeService', () => {
   });
 
   describe('when storage is blocked', () => {
-    const blocked = (): never => {
-      throw new DOMException('Blocked', 'SecurityError');
+    const blockStorage = (): void => {
+      vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
     };
 
     afterEach(() => {
@@ -51,16 +53,19 @@ describe('GameModeService', () => {
     });
 
     it('should fall back to the default game mode', () => {
-      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      localStorage.setItem('GameMode', JSON.stringify(GameMode.ExpeditionStartBattle1));
+      blockStorage();
       const service: GameModeService = TestBed.inject(GameModeService);
       expect(service.selectedGameMode).toBe(GameMode.SingleGame);
     });
 
     it('should still update the game mode and reset the lose choice', () => {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const service: GameModeService = TestBed.inject(GameModeService);
       service.selectedExpeditionLoseChoice = ExpeditionLoseChoice.AddGem;
+      blockStorage();
       service.selectedGameMode = GameMode.ExpeditionLoseBattle1;
+      expect(warn).toHaveBeenCalledOnce();
       expect(service.selectedGameMode).toBe(GameMode.ExpeditionLoseBattle1);
       expect(service.selectedExpeditionLoseChoice).toBe(ExpeditionLoseChoice.NoChoice);
     });

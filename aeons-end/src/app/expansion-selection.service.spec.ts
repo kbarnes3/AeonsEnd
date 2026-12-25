@@ -41,8 +41,10 @@ describe('ExpansionSelectionService', () => {
   });
 
   describe('when storage is blocked', () => {
-    const blocked = (): never => {
-      throw new DOMException('Blocked', 'SecurityError');
+    const blockStorage = (): void => {
+      vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
     };
 
     afterEach(() => {
@@ -50,15 +52,18 @@ describe('ExpansionSelectionService', () => {
     });
 
     it('should fall back to the default expansions', () => {
-      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      localStorage.setItem('Expansions', JSON.stringify([ Expansion.TheVoid ]));
+      blockStorage();
       const service: ExpansionSelectionService = TestBed.inject(ExpansionSelectionService);
       expect(service.selectedExpansions).toEqual([ Expansion.Base ]);
     });
 
     it('should still update the selected expansions', () => {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const service: ExpansionSelectionService = TestBed.inject(ExpansionSelectionService);
+      blockStorage();
       service.selectedExpansions = [ Expansion.WarEternal, Expansion.TheVoid ];
+      expect(warn).toHaveBeenCalledOnce();
       expect(service.selectedExpansions).toEqual([ Expansion.WarEternal, Expansion.TheVoid ]);
     });
   });

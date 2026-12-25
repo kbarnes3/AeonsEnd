@@ -45,26 +45,28 @@ describe('ThemeSwitcherComponent', () => {
   });
 
   describe('when storage is blocked', () => {
-    const blocked = (): never => {
-      throw new DOMException('Blocked', 'SecurityError');
+    const blockStorage = (): void => {
+      vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
     };
-
-    beforeEach(() => {
-      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
-    });
 
     afterEach(() => {
       vi.restoreAllMocks();
     });
 
     it('should fall back to the auto theme', () => {
+      localStorage.setItem('theme-preference', 'dark');
+      blockStorage();
       expect(new ThemeService().getCurrentTheme()).toBe('auto');
     });
 
     it('should still switch themes', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       expect(document.documentElement.classList.contains('dark')).toBe(false);
+      blockStorage();
       themeService.setTheme('dark');
+      expect(warn).toHaveBeenCalledOnce();
       expect(component.getThemeIcon()).toBe('dark_mode');
       expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
