@@ -8,6 +8,7 @@ describe('ThemeSwitcherComponent', () => {
   let themeService: ThemeService;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ThemeSwitcherComponent]
     }).compileComponents();
@@ -62,6 +63,7 @@ describe('ThemeSwitcherComponent', () => {
     });
 
     it('should still switch themes', () => {
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
       themeService.setTheme('dark');
       expect(component.getThemeIcon()).toBe('dark_mode');
       expect(document.documentElement.classList.contains('dark')).toBe(true);
